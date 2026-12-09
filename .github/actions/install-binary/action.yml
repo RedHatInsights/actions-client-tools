@@ -1,0 +1,37 @@
+name: Install GitHub release binary
+description: Download a GitHub Releases tar.gz asset and install its named binary, verifying SHA256 when provided.
+inputs:
+  download-base-url:
+    description: GitHub Releases download URL through the version directory, without the asset filename.
+    required: true
+  archive-name:
+    description: Name of the tar.gz release asset.
+    required: true
+  binary-name:
+    description: Name of the binary in the tar.gz asset and under /usr/local/bin.
+    required: true
+  sha256:
+    description: Optional SHA256 checksum of the archive.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Download and install binary
+      env:
+        DOWNLOAD_BASE_URL: ${{ inputs.download-base-url }}
+        ARCHIVE_NAME: ${{ inputs.archive-name }}
+        BINARY_NAME: ${{ inputs.binary-name }}
+        SHA256: ${{ inputs.sha256 }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        curl -fsSL -o "${ARCHIVE_NAME}" "${DOWNLOAD_BASE_URL}/${ARCHIVE_NAME}"
+        if [[ -n "${SHA256}" ]]; then
+          echo "${SHA256}  ${ARCHIVE_NAME}" | sha256sum -c -
+        else
+          echo "::warning::No SHA256 checksum was provided for ${ARCHIVE_NAME}; skipping verification."
+        fi
+        tar -xzf "${ARCHIVE_NAME}" "${BINARY_NAME}"
+        sudo mv "${BINARY_NAME}" "/usr/local/bin/${BINARY_NAME}"

@@ -1,0 +1,35 @@
+name: Run zizmor
+description: Install zizmor and verify its archive checksum when provided, then scan the checked-out repository.
+inputs:
+  zizmor-version:
+    description: zizmor release version to install.
+    required: false
+    default: "1.31.1"
+  zizmor-sha256:
+    description: SHA256 checksum of the zizmor release archive.
+    required: false
+    default: "d185f726bdaf92df78273217dfdd24ebcd6b0ef48cf3ce776ff5762b6e138c99"
+  args:
+    description: Whitespace-separated arguments passed to zizmor.
+    required: false
+    default: "--offline --strict-collection --quiet --min-severity=informational --format=github"
+
+runs:
+  using: composite
+  steps:
+    - name: Install zizmor
+      uses: $/.github/actions/install-binary
+      with:
+        download-base-url: https://github.com/zizmorcore/zizmor/releases/download/v${{ inputs.zizmor-version }}
+        archive-name: zizmor-x86_64-unknown-linux-gnu.tar.gz
+        binary-name: zizmor
+        sha256: ${{ inputs.zizmor-sha256 }}
+
+    - name: Run zizmor
+      env:
+        ZIZMOR_ARGS: ${{ inputs.args }}
+      shell: bash
+      run: |
+        set -uf
+        # Split the whitespace-separated input into CLI arguments; disable globbing.
+        zizmor ${ZIZMOR_ARGS} .

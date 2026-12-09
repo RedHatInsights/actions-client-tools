@@ -1,0 +1,35 @@
+name: Run Poutine
+description: Install Poutine and verify its archive checksum when provided, then analyze the checked-out repository.
+inputs:
+  poutine-version:
+    description: Poutine release version to install.
+    required: false
+    default: "1.1.6"
+  poutine-sha256:
+    description: SHA256 checksum of the Poutine release archive.
+    required: false
+    default: "abde716599a65608b023a69ed9316e5f083a7bca48612151c2720835883757ea"
+  args:
+    description: Whitespace-separated arguments passed to poutine analyze_local.
+    required: false
+    default: "--fail-on-violation"
+
+runs:
+  using: composite
+  steps:
+    - name: Install poutine
+      uses: $/.github/actions/install-binary
+      with:
+        download-base-url: https://github.com/boostsecurityio/poutine/releases/download/v${{ inputs.poutine-version }}
+        archive-name: poutine_Linux_x86_64.tar.gz
+        binary-name: poutine
+        sha256: ${{ inputs.poutine-sha256 }}
+
+    - name: Run poutine
+      env:
+        POUTINE_ARGS: ${{ inputs.args }}
+      shell: bash
+      run: |
+        set -uf
+        # Split the whitespace-separated input into CLI arguments; disable globbing.
+        poutine analyze_local ${POUTINE_ARGS} .
